@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jadwal Survei</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f5f6f8;--card:#fff;--tx:#1b1f27;--mut:#6b7280;--bd:#e3e6eb;--pri:#d9480f;--pt:#fff;
+--s1:#fff4e0;--s1t:#9a5b00;--s2:#e3f1ff;--s2t:#0b5cad;--s3:#e1f6e8;--s3t:#16703a;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14161a;--card:#1d2026;--tx:#eceef2;--mut:#9aa1ad;--bd:#2d323b;--pri:#f0763a;--pt:#14161a;--s1:#3a2c10;--s1t:#ffc766;--s2:#10283f;--s2t:#8cc4ff;--s3:#10301d;--s3t:#7fdc9f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14161a;--card:#1d2026;--tx:#eceef2;--mut:#9aa1ad;--bd:#2d323b;--pri:#f0763a;--pt:#14161a;--s1:#3a2c10;--s1t:#ffc766;--s2:#10283f;--s2t:#8cc4ff;--s3:#10301d;--s3t:#7fdc9f;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 12px}h2{font-size:16px;margin:0 0 12px}
+.tabs{display:flex;gap:6px;margin-bottom:16px}
+.tab{flex:1;text-align:center;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--card);font-weight:600;cursor:pointer;color:var(--mut)}
+.tab.on{background:var(--pri);color:var(--pt);border-color:var(--pri)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-size:22px}.stat span{color:var(--mut);font-size:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:16px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:4px}
+.full{grid-column:1/-1}
+input,select,textarea{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:9px 10px;width:100%}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:7px 12px}
+button.p{background:var(--pri);color:var(--pt);border-color:var(--pri);font-weight:600}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.bar input{flex:1;min-width:150px}.bar select{width:auto}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:start}
+.col{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px}
+.col h3{font-size:14px;margin:0 0 10px;display:flex;justify-content:space-between}
+.item{border:1px solid var(--bd);border-radius:10px;padding:10px;margin-bottom:8px;background:var(--bg)}
+.nm{font-weight:600}.meta{color:var(--mut);font-size:13px;margin-top:2px;word-break:break-word}
+.badge{font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px}
+.b1{background:var(--s1);color:var(--s1t)}.b2{background:var(--s2);color:var(--s2t)}.b3{background:var(--s3);color:var(--s3t)}
+.act{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.act button,.act a{font-size:13px;padding:5px 10px}
+.act a{text-decoration:none;border:1px solid var(--bd);border-radius:8px;color:var(--tx)}
+.empty{text-align:center;color:var(--mut);padding:14px;font-size:13px}
+.note{background:var(--s1);color:var(--s1t);border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:13px}
+.ok{background:var(--s3);color:var(--s3t);border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:13px}
+@media(max-width:760px){.cols{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){form{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Jadwal Survei Lapangan</h1>
+<div class="tabs"><div class="tab" id="t-input" onclick="go('input')">1. Input Data Kustomer</div><div class="tab" id="t-dashboard" onclick="go('dashboard')">2. Dashboard Survei Berjalan</div></div>
+<div id="msg"></div>
+
+<div id="v-input">
+<div class="card">
+<h2 id="ft">Input Data Kustomer</h2>
+<form id="f">
+<label>Nama kustomer<input name="nama" required></label>
+<label>Nomor telepon / WhatsApp<input name="telp" type="tel" required placeholder="08xxxxxxxxxx"></label>
+<label class="full">Alamat lokasi survei<textarea name="alamat" rows="2" required></textarea></label>
+<label class="full">Link lokasi Google Maps (share location)<input name="maps" type="url" placeholder="https://maps.app.goo.gl/..."></label>
+<label>Jenis layanan<select name="layanan"><option>Bengkel</option><option>Kontraktor</option><option>Darsi</option></select></label>
+<label>Produk / pekerjaan<input name="produk" placeholder="mis. pagar minimalis, kanopi, renovasi"></label>
+<label>Tanggal survei<input name="tgl" type="date" required></label>
+<label>Jam<input name="jam" type="time"></label>
+<label>Surveyor / PIC<input name="pic"></label>
+<label>Status<select name="status"><option value="menunggu">Menunggu</option><option value="approved">Approved</option><option value="survei">Sudah Survei</option></select></label>
+<label class="full">Catatan<textarea name="cat" rows="2"></textarea></label>
+<div class="full"><button class="p" type="submit" id="sb">Simpan dan buka Dashboard</button> <button type="button" id="cn" hidden>Batal</button></div>
+</form>
+</div>
+</div>
+
+<div id="v-dashboard" hidden>
+<div class="stats" id="stats"></div>
+<div class="bar">
+<input id="q" placeholder="Cari nama, telepon, alamat...">
+<select id="fl"><option value="">Semua layanan</option><option>Bengkel</option><option>Kontraktor</option><option>Darsi</option></select>
+<input id="d1" type="date" title="Dari tanggal" style="flex:0 0 auto;min-width:0;width:auto">
+<input id="d2" type="date" title="Sampai tanggal" style="flex:0 0 auto;min-width:0;width:auto">
+<button type="button" onclick="hariIni()">Hari ini</button>
+<button type="button" onclick="resetTgl()">Reset tanggal</button>
+</div>
+<div class="cols" id="cols"></div>
+</div>
+</div>
+<script>
+var COL="surveys",data=[],editId=null,db=null,local=false;
+var LBL={menunggu:"Menunggu",approved:"Approved",survei:"Sudah Survei"},CLS={menunggu:"b1",approved:"b2",survei:"b3"};
+function esc(s){return String(s||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function tgl(d){if(!d)return"-";var p=d.split("-");return p[2]+"/"+p[1]+"/"+p[0]}
+function wa(t){t=String(t).replace(/\D/g,"");if(t[0]=="0")t="62"+t.slice(1);return t}
+function note(t,c){document.getElementById("msg").innerHTML=t?'<div class="'+c+'">'+t+'</div>':""}
+
+/* Lapisan data: database bersama (utama), localStorage (cadangan) */
+function lsLoad(){try{data=JSON.parse(localStorage.getItem("jadwal_survei_v1")||"[]")}catch(e){data=[]}}
+function lsSave(){try{localStorage.setItem("jadwal_survei_v1",JSON.stringify(data))}catch(e){}}
+function put(o){
+ if(db){return db.collection(COL).doc(o.id).set(o).catch(function(e){note("Gagal menyimpan: "+esc(e.message||e.code)+". Pastikan Anda punya akses edit.","note")})}
+ var i=data.findIndex(function(x){return x.id===o.id});if(i>-1)data[i]=o;else data.push(o);lsSave();render();
+}
+function rm(id){
+ if(db){return db.collection(COL).doc(id).delete().catch(function(e){note("Gagal menghapus: "+esc(e.message||e.code),"note")})}
+ data=data.filter(function(x){return x.id!==id});lsSave();render();
+}
+lsLoad();
+(async function(){
+ try{
+  db=await claude.use("db");
+  if(db){
+   db.collection(COL).onSnapshot(function(s){data=s.docs.map(function(d){return Object.assign({},d.data(),{id:d.id})});render()},function(e){note("Database bersama tidak bisa dibaca: "+esc(e.message||e.code),"note")});
+   note("Terhubung ke database bersama. Data yang diinput langsung muncul di Dashboard bagi semua anggota tim.","ok");
+  }else{note("Database bersama belum aktif di tampilan ini (mungkin belum login). Data sementara hanya tersimpan di browser ini.","note")}
+ }catch(e){db=null;note("Database bersama tidak tersedia. Data sementara hanya tersimpan di browser ini.","note")}
+ render();
+})();
+
+/* Navigasi */
+function go(v){document.getElementById("v-input").hidden=v!=="input";document.getElementById("v-dashboard").hidden=v!=="dashboard";
+ document.getElementById("t-input").className="tab"+(v==="input"?" on":"");document.getElementById("t-dashboard").className="tab"+(v==="dashboard"?" on":"");
+ try{history.replaceState(null,"","#"+v)}catch(e){}}
+go(location.hash==="#dashboard"?"dashboard":"input");
+
+/* Form */
+var f=document.getElementById("f");
+f.addEventListener("submit",function(e){
+ e.preventDefault();var o=Object.fromEntries(new FormData(f).entries());
+ o.id=editId||(Date.now().toString(36)+Math.random().toString(36).slice(2,5));
+ if(!editId)o.dibuat=new Date().toISOString();
+ put(o);reset();go("dashboard");
+});
+function reset(){editId=null;f.reset();document.getElementById("ft").textContent="Input Data Kustomer";document.getElementById("sb").textContent="Simpan dan buka Dashboard";document.getElementById("cn").hidden=true}
+document.getElementById("cn").onclick=function(){reset();go("dashboard")};
+["q","fl","d1","d2"].forEach(function(i){document.getElementById(i).addEventListener("input",render)});
+
+function setStatus(id,s){var x=data.find(function(d){return d.id===id});if(x){x.status=s;put(Object.assign({},x))}}
+function edit(id){var x=data.find(function(d){return d.id===id});if(!x)return;editId=id;
+ Object.keys(x).forEach(function(k){if(f.elements[k])f.elements[k].value=x[k]});
+ document.getElementById("ft").textContent="Ubah Data";document.getElementById("sb").textContent="Perbarui";document.getElementById("cn").hidden=false;go("input")}
+function del(id){if(confirm("Hapus jadwal ini?"))rm(id)}
+
+function hariIni(){var n=new Date(),t=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0");document.getElementById("d1").value=t;document.getElementById("d2").value=t;render()}
+function resetTgl(){document.getElementById("d1").value="";document.getElementById("d2").value="";render()}
+function mp(x){return /^https?:\/\//i.test(x.maps||"")?'<a href="'+esc(x.maps)+'" target="_blank" rel="noopener">Maps</a>':""}
+function card(x){
+ var n=x.status==="menunggu"?'<button class="p" onclick="setStatus(\''+x.id+'\',\'approved\')">Approve</button>':x.status==="approved"?'<button class="p" onclick="setStatus(\''+x.id+'\',\'survei\')">Sudah Survei</button>':'<button onclick="setStatus(\''+x.id+'\',\'approved\')">Kembalikan</button>';
+ var msg=encodeURIComponent("Halo "+x.nama+", kami konfirmasi jadwal survei "+x.layanan+" pada "+tgl(x.tgl)+(x.jam?" pukul "+x.jam:"")+". Terima kasih.");
+ return'<div class="item"><div class="nm">'+esc(x.nama)+'</div><div class="meta"><span class="badge '+CLS[x.status]+'">'+esc(x.layanan)+'</span> '+esc(x.produk)+'</div>'
+ +'<div class="meta">📅 '+tgl(x.tgl)+(x.jam?" · "+esc(x.jam):"")+(x.pic?" · "+esc(x.pic):"")+'</div><div class="meta">📞 '+esc(x.telp)+'</div><div class="meta">📍 '+esc(x.alamat)+'</div>'+(x.cat?'<div class="meta">📝 '+esc(x.cat)+'</div>':"")
+ +'<div class="act">'+n+mp(x)+'<a href="https://wa.me/'+wa(x.telp)+'?text='+msg+'" target="_blank" rel="noopener">WA</a><button onclick="edit(\''+x.id+'\')">Ubah</button><button onclick="del(\''+x.id+'\')">Hapus</button></div></div>';
+}
+function nl(s){return s==="Welding"?"Bengkel":s==="Arsitek"?"Darsi":s}
+function render(){data.forEach(function(x){x.layanan=nl(x.layanan)});
+ var c={menunggu:0,approved:0,survei:0};data.forEach(function(x){if(c[x.status]!==undefined)c[x.status]++});
+ document.getElementById("stats").innerHTML='<div class="stat"><b>'+data.length+'</b><span>Total</span></div><div class="stat"><b>'+c.menunggu+'</b><span>Menunggu</span></div><div class="stat"><b>'+c.approved+'</b><span>Approved</span></div><div class="stat"><b>'+c.survei+'</b><span>Sudah Survei</span></div>';
+ var q=document.getElementById("q").value.toLowerCase(),fl=document.getElementById("fl").value,d1=document.getElementById("d1").value,d2=document.getElementById("d2").value;
+ var r=data.filter(function(x){return(!fl||x.layanan===fl)&&(!d1||(x.tgl||"")>=d1)&&(!d2||(x.tgl||"")<=d2)&&(!q||(x.nama+x.telp+x.alamat+x.produk).toLowerCase().indexOf(q)>-1)});
+ r.sort(function(a,b){return((a.tgl||"")+(a.jam||"")).localeCompare((b.tgl||"")+(b.jam||""))});
+ document.getElementById("cols").innerHTML=["menunggu","approved","survei"].map(function(s){
+  var l=r.filter(function(x){return x.status===s});
+  return'<div class="col"><h3>'+LBL[s]+' <span class="badge '+CLS[s]+'">'+l.length+'</span></h3>'+(l.length?l.map(card).join(""):'<div class="empty">Kosong</div>')+'</div>'}).join("");
+}
+render();
+</script>
+</body>
+</html>
