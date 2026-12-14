@@ -42,11 +42,13 @@ button.p{background:var(--pri);color:var(--pt);border-color:var(--pri);font-weig
 .ok{background:var(--s3);color:var(--s3t);border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:13px}
 @media(max-width:760px){.cols{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){form{grid-template-columns:1fr}}
+.lg{position:fixed;inset:0;z-index:10;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px}.lg[hidden]{display:none}.lg .card{width:100%;max-width:340px;margin:0}.er{color:#c0392b;font-size:13px;min-height:18px}
 </style>
 </head>
 <body>
+<div class="lg" id="login" hidden><form class="card" onsubmit="masuk(event)" style="display:block"><h2>Masuk Tim Survei</h2><label>Password tim<input id="lpw" type="password" required autocomplete="current-password"></label><div class="er" id="lerr"></div><button class="p" type="submit" style="width:100%">Masuk</button></form></div>
 <div class="wrap">
-<h1>Jadwal Survei Lapangan</h1>
+<h1>Jadwal Survei Lapangan <button type="button" onclick="keluar()" style="font-size:12px;float:right">Keluar</button></h1>
 <div class="tabs"><div class="tab" id="t-input" onclick="go('input')">1. Input Data Kustomer</div><div class="tab" id="t-dashboard" onclick="go('dashboard')">2. Dashboard Survei Berjalan</div></div>
 <div id="msg"></div>
 
@@ -83,7 +85,14 @@ button.p{background:var(--pri);color:var(--pt);border-color:var(--pri);font-weig
 <div class="cols" id="cols"></div>
 </div>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
 <script>
+/* ===== Konfigurasi Firebase (sudah terisi) ===== */
+var FIREBASE_CONFIG={apiKey:"AIzaSyAAWjOBOZMDXr-LvfwwtqinnwwtqL0-Nho",authDomain:"jadwal-survei-dj3.firebaseapp.com",projectId:"jadwal-survei-dj3",storageBucket:"jadwal-survei-dj3.firebasestorage.app",messagingSenderId:"712019515121",appId:"1:712019515121:web:99bb2a34e4ca0c814f7b50",measurementId:"G-LTKLDZLJSL"};
+var TEAM_EMAIL="tim@dejetiga.com"; /* email akun tim yang dibuat di Firebase Authentication */
+/* ============================================================ */
 var COL="surveys",data=[],editId=null,db=null,local=false;
 var LBL={menunggu:"Menunggu",approved:"Approved",survei:"Sudah Survei"},CLS={menunggu:"b1",approved:"b2",survei:"b3"};
 function esc(s){return String(s||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -103,16 +112,26 @@ function rm(id){
  data=data.filter(function(x){return x.id!==id});lsSave();render();
 }
 lsLoad();
-(async function(){
+var AUTH=null;
+(function(){
+ var lg=document.getElementById("login");
+ if(!window.firebase||FIREBASE_CONFIG.apiKey==="ISI_API_KEY"){note("Firebase belum dikonfigurasi. Data sementara hanya tersimpan di browser ini.","note");render();return}
  try{
-  db=await claude.use("db");
-  if(db){
-   db.collection(COL).onSnapshot(function(s){data=s.docs.map(function(d){return Object.assign({},d.data(),{id:d.id})});render()},function(e){note("Database bersama tidak bisa dibaca: "+esc(e.message||e.code),"note")});
-   note("Terhubung ke database bersama. Data yang diinput langsung muncul di Dashboard bagi semua anggota tim.","ok");
-  }else{note("Database bersama belum aktif di tampilan ini (mungkin belum login). Data sementara hanya tersimpan di browser ini.","note")}
- }catch(e){db=null;note("Database bersama tidak tersedia. Data sementara hanya tersimpan di browser ini.","note")}
- render();
+  firebase.initializeApp(FIREBASE_CONFIG);
+  AUTH=firebase.auth();var fs=firebase.firestore();
+  lg.hidden=false;
+  AUTH.onAuthStateChanged(function(u){
+   if(u){
+    lg.hidden=true;db=fs;
+    db.collection(COL).onSnapshot(function(s){data=s.docs.map(function(d){return Object.assign({},d.data(),{id:d.id})});render()},function(e){note("Data tidak bisa dibaca: "+esc(e.message||e.code),"note")});
+    note("Terhubung ke database online. Data yang diinput langsung muncul di perangkat tim lain.","ok");
+   }else{db=null;lg.hidden=false}
+  });
+ }catch(e){db=null;note("Firebase gagal dimulai: "+esc(e.message||e),"note");render()}
 })();
+function masuk(ev){ev.preventDefault();var er=document.getElementById("lerr");er.textContent="";
+ AUTH.signInWithEmailAndPassword(TEAM_EMAIL,document.getElementById("lpw").value).catch(function(){er.textContent="Password salah. Coba lagi."})}
+function keluar(){if(AUTH)AUTH.signOut()}
 
 /* Navigasi */
 function go(v){document.getElementById("v-input").hidden=v!=="input";document.getElementById("v-dashboard").hidden=v!=="dashboard";
