@@ -73,6 +73,7 @@ button.p{background:var(--pri);color:var(--pt);border-color:var(--pri);font-weig
 </div>
 
 <div id="v-dashboard" hidden>
+<div id="rem"></div>
 <div class="stats" id="stats"></div>
 <div class="bar">
 <input id="q" placeholder="Cari nama, telepon, alamat...">
@@ -167,8 +168,29 @@ function card(x){
  +'<div class="meta">📅 '+tgl(x.tgl)+(x.jam?" · "+esc(x.jam):"")+(x.pic?" · "+esc(x.pic):"")+'</div><div class="meta">📞 '+esc(x.telp)+'</div><div class="meta">📍 '+esc(x.alamat)+'</div>'+(x.cat?'<div class="meta">📝 '+esc(x.cat)+'</div>':"")
  +'<div class="act">'+n+mp(x)+'<a href="https://wa.me/'+wa(x.telp)+'?text='+msg+'" target="_blank" rel="noopener">WA</a><button onclick="edit(\''+x.id+'\')">Ubah</button><button onclick="del(\''+x.id+'\')">Hapus</button></div></div>';
 }
+function ds(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function izinNotif(){if(window.Notification)Notification.requestPermission().then(function(){remind()})}
+function remind(){
+ var n=new Date(),t=ds(n),bs=ds(new Date(n.getFullYear(),n.getMonth(),n.getDate()+1));
+ var act=data.filter(function(x){return x.status!=="survei"});
+ var h=act.filter(function(x){return x.tgl===t}),e=act.filter(function(x){return x.tgl===bs});
+ function ls(l){return l.slice().sort(function(a,b){return(a.jam||"").localeCompare(b.jam||"")}).map(function(x){return(x.nama||"")+(x.jam?" ("+x.jam+")":"")}).join(", ")}
+ var o="";
+ if(h.length)o+='<div class="note">Hari ini ada <b>'+h.length+'</b> survei: '+esc(ls(h))+'</div>';
+ if(e.length)o+='<div class="note">Besok ada <b>'+e.length+'</b> survei terjadwal: '+esc(ls(e))+'</div>';
+ if(window.Notification&&Notification.permission==="default")o+='<div style="margin-bottom:12px"><button type="button" onclick="izinNotif()">Aktifkan notifikasi pop-up</button></div>';
+ document.getElementById("rem").innerHTML=o;
+ if(db&&window.Notification&&Notification.permission==="granted"&&(h.length||e.length)){
+  var key=t+"|"+h.map(function(x){return x.id}).sort().join(",")+"|"+e.map(function(x){return x.id}).sort().join(",");
+  var last="";try{last=localStorage.getItem("rem_last")||""}catch(er){}
+  if(key!==last){try{localStorage.setItem("rem_last",key)}catch(er){}
+   var msg=(h.length?"Hari ini "+h.length+" survei. ":"")+(e.length?"Besok "+e.length+" survei: "+ls(e):"");
+   try{new Notification("Pengingat Survei",{body:msg})}catch(er){}}
+ }
+}
+setInterval(remind,60000);
 function nl(s){return s==="Welding"?"Bengkel":s==="Arsitek"?"Darsi":s}
-function render(){data.forEach(function(x){x.layanan=nl(x.layanan)});
+function render(){data.forEach(function(x){x.layanan=nl(x.layanan)});remind();
  var c={menunggu:0,approved:0,survei:0};data.forEach(function(x){if(c[x.status]!==undefined)c[x.status]++});
  document.getElementById("stats").innerHTML='<div class="stat"><b>'+data.length+'</b><span>Total</span></div><div class="stat"><b>'+c.menunggu+'</b><span>Menunggu</span></div><div class="stat"><b>'+c.approved+'</b><span>Approved</span></div><div class="stat"><b>'+c.survei+'</b><span>Sudah Survei</span></div>';
  var q=document.getElementById("q").value.toLowerCase(),fl=document.getElementById("fl").value,d1=document.getElementById("d1").value,d2=document.getElementById("d2").value;
