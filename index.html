@@ -75,12 +75,15 @@ button.p{background:var(--pri);color:var(--pt);border-color:var(--pri);font-weig
 <div id="v-dashboard" hidden>
 <div id="rem"></div>
 <div class="stats" id="stats"></div>
+<div id="per" class="meta" style="margin:-6px 0 14px"></div>
 <div class="bar">
 <input id="q" placeholder="Cari nama, telepon, alamat...">
 <select id="fl"><option value="">Semua layanan</option><option>Bengkel</option><option>Kontraktor</option><option>Darsi</option></select>
 <input id="d1" type="date" title="Dari tanggal" style="flex:0 0 auto;min-width:0;width:auto">
 <input id="d2" type="date" title="Sampai tanggal" style="flex:0 0 auto;min-width:0;width:auto">
 <button type="button" onclick="hariIni()">Hari ini</button>
+<button type="button" onclick="mingguIni()">Minggu ini</button>
+<button type="button" onclick="bulanIni()">Bulan ini</button>
 <button type="button" onclick="resetTgl()">Reset tanggal</button>
 </div>
 <div class="cols" id="cols"></div>
@@ -159,6 +162,9 @@ function edit(id){var x=data.find(function(d){return d.id===id});if(!x)return;ed
 function del(id){if(confirm("Hapus jadwal ini?"))rm(id)}
 
 function hariIni(){var n=new Date(),t=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0");document.getElementById("d1").value=t;document.getElementById("d2").value=t;render()}
+function setTgl(a,b){document.getElementById("d1").value=ds(a);document.getElementById("d2").value=ds(b);render()}
+function mingguIni(){var n=new Date(),k=(n.getDay()+6)%7,a=new Date(n.getFullYear(),n.getMonth(),n.getDate()-k),b=new Date(a.getFullYear(),a.getMonth(),a.getDate()+6);setTgl(a,b)}
+function bulanIni(){var n=new Date();setTgl(new Date(n.getFullYear(),n.getMonth(),1),new Date(n.getFullYear(),n.getMonth()+1,0))}
 function resetTgl(){document.getElementById("d1").value="";document.getElementById("d2").value="";render()}
 function mp(x){return /^https?:\/\//i.test(x.maps||"")?'<a href="'+esc(x.maps)+'" target="_blank" rel="noopener">Maps</a>':""}
 function card(x){
@@ -196,6 +202,12 @@ function render(){data.forEach(function(x){x.layanan=nl(x.layanan)});remind();
  var q=document.getElementById("q").value.toLowerCase(),fl=document.getElementById("fl").value,d1=document.getElementById("d1").value,d2=document.getElementById("d2").value;
  var r=data.filter(function(x){return(!fl||x.layanan===fl)&&(!d1||(x.tgl||"")>=d1)&&(!d2||(x.tgl||"")<=d2)&&(!q||(x.nama+x.telp+x.alamat+x.produk).toLowerCase().indexOf(q)>-1)});
  r.sort(function(a,b){return((a.tgl||"")+(a.jam||"")).localeCompare((b.tgl||"")+(b.jam||""))});
+ var c2={menunggu:0,approved:0,survei:0},pl={};
+ r.forEach(function(x){if(c2[x.status]!==undefined)c2[x.status]++;if(x.status==="survei")pl[x.layanan]=(pl[x.layanan]||0)+1});
+ document.getElementById("stats").innerHTML='<div class="stat"><b>'+r.length+'</b><span>Total</span></div><div class="stat"><b>'+c2.menunggu+'</b><span>Menunggu</span></div><div class="stat"><b>'+c2.approved+'</b><span>Approved</span></div><div class="stat"><b>'+c2.survei+'</b><span>Sudah Survei</span></div>';
+ var pr=(d1||d2)?"Periode "+(d1?tgl(d1):"awal")+" sampai "+(d2?tgl(d2):"akhir"):"Semua tanggal";
+ var pp=["Bengkel","Kontraktor","Darsi"].map(function(k){return k+" "+(pl[k]||0)}).join(" · ");
+ document.getElementById("per").innerHTML=pr+(fl?" · "+esc(fl):"")+(q?" · pencarian aktif":"")+" &mdash; sudah survei per layanan: "+pp;
  document.getElementById("cols").innerHTML=["menunggu","approved","survei"].map(function(s){
   var l=r.filter(function(x){return x.status===s});
   return'<div class="col"><h3>'+LBL[s]+' <span class="badge '+CLS[s]+'">'+l.length+'</span></h3>'+(l.length?l.map(card).join(""):'<div class="empty">Kosong</div>')+'</div>'}).join("");
