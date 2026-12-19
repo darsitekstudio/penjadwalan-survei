@@ -16,6 +16,7 @@ body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-appl
 h1{font-size:22px;margin:4px 0 12px}h2{font-size:16px;margin:0 0 12px}
 .tabs{display:flex;gap:6px;margin-bottom:16px}
 .tab{flex:1;text-align:center;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--card);font-weight:600;cursor:pointer;color:var(--mut)}
+.tabs{flex-wrap:wrap}.tab{min-width:140px}
 .tab.on{background:var(--pri);color:var(--pt);border-color:var(--pri)}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
 .stat{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px 12px}
@@ -47,9 +48,10 @@ button.p{background:var(--pri);color:var(--pt);border-color:var(--pri);font-weig
 </head>
 <body>
 <div class="lg" id="login" hidden><form class="card" onsubmit="masuk(event)" style="display:block"><h2>Masuk Tim Survei</h2><label>Password tim<input id="lpw" type="password" required autocomplete="current-password"></label><div class="er" id="lerr"></div><button class="p" type="submit" style="width:100%">Masuk</button></form></div>
+<div class="lg" id="zoom" hidden onclick="this.hidden=true"><img id="zimg" alt="Foto lokasi" style="max-width:100%;max-height:90vh;border-radius:8px"></div>
 <div class="wrap">
 <h1>Jadwal Survei Lapangan <button type="button" onclick="keluar()" style="font-size:12px;float:right">Keluar</button></h1>
-<div class="tabs"><div class="tab" id="t-input" onclick="go('input')">1. Input Data Kustomer</div><div class="tab" id="t-dashboard" onclick="go('dashboard')">2. Dashboard Survei Berjalan</div></div>
+<div class="tabs"><div class="tab" id="t-input" onclick="go('input')">1. Input Data Kustomer</div><div class="tab" id="t-dashboard" onclick="go('dashboard')">2. Dashboard Survei Berjalan</div><div class="tab" id="t-tim" onclick="go('tim')">3. Tim Survei dan Sales</div></div>
 <div id="msg"></div>
 
 <div id="v-input">
@@ -64,12 +66,28 @@ button.p{background:var(--pri);color:var(--pt);border-color:var(--pri);font-weig
 <label>Produk / pekerjaan<input name="produk" placeholder="mis. pagar minimalis, kanopi, renovasi"></label>
 <label>Tanggal survei<input name="tgl" type="date" required></label>
 <label>Jam<input name="jam" type="time"></label>
-<label>Surveyor / PIC<input name="pic"></label>
+<label>Surveyor / PIC<select name="pic" id="picsel"><option value="">- Pilih surveyor -</option></select></label>
+<label>Sales<select name="sales" id="salessel"><option value="">- Pilih sales -</option></select></label>
 <label>Status<select name="status"><option value="menunggu">Menunggu</option><option value="approved">Approved</option><option value="survei">Sudah Survei</option></select></label>
 <label class="full">Catatan<textarea name="cat" rows="2"></textarea></label>
+<label class="full">Foto lokasi (opsional, maksimal 3 foto)<input type="file" id="fotoin" accept="image/*" multiple></label>
+<div class="full" id="fprev"></div>
 <div class="full"><button class="p" type="submit" id="sb">Simpan dan buka Dashboard</button> <button type="button" id="cn" hidden>Batal</button></div>
 </form>
 </div>
+</div>
+
+<div id="v-tim" hidden>
+<div class="card">
+<h2>Tim Survei dan Sales</h2>
+<form id="pf" onsubmit="addP(event)">
+<label>Nama petugas<input name="nama" required></label>
+<label>No. WhatsApp (opsional)<input name="telp" type="tel" placeholder="08xxxxxxxxxx"></label>
+<label>Peran<select name="peran"><option>Surveyor</option><option>Sales</option></select></label>
+<div class="full"><button class="p" type="submit">Tambah Petugas</button></div>
+</form>
+</div>
+<div id="tlist"></div>
 </div>
 
 <div id="v-dashboard" hidden>
@@ -79,6 +97,7 @@ button.p{background:var(--pri);color:var(--pt);border-color:var(--pri);font-weig
 <div class="bar">
 <input id="q" placeholder="Cari nama, telepon, alamat...">
 <select id="fl"><option value="">Semua layanan</option><option>Bengkel</option><option>Kontraktor</option><option>Darsi</option></select>
+<select id="fp"><option value="">Semua petugas</option></select>
 <input id="d1" type="date" title="Dari tanggal" style="flex:0 0 auto;min-width:0;width:auto">
 <input id="d2" type="date" title="Sampai tanggal" style="flex:0 0 auto;min-width:0;width:auto">
 <button type="button" onclick="hariIni()">Hari ini</button>
@@ -97,6 +116,7 @@ button.p{background:var(--pri);color:var(--pt);border-color:var(--pri);font-weig
 var FIREBASE_CONFIG={apiKey:"AIzaSyAAWjOBOZMDXr-LvfwwtqinnwwtqL0-Nho",authDomain:"jadwal-survei-dj3.firebaseapp.com",projectId:"jadwal-survei-dj3",storageBucket:"jadwal-survei-dj3.firebasestorage.app",messagingSenderId:"712019515121",appId:"1:712019515121:web:99bb2a34e4ca0c814f7b50",measurementId:"G-LTKLDZLJSL"};
 var TEAM_EMAIL="tim@dejetiga.com"; /* email akun tim yang dibuat di Firebase Authentication */
 /* ============================================================ */
+var TCOL="petugas",team=[];
 var COL="surveys",data=[],editId=null,db=null,local=false;
 var LBL={menunggu:"Menunggu",approved:"Approved",survei:"Sudah Survei"},CLS={menunggu:"b1",approved:"b2",survei:"b3"};
 function esc(s){return String(s||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -115,7 +135,47 @@ function rm(id){
  if(db){return db.collection(COL).doc(id).delete().catch(function(e){note("Gagal menghapus: "+esc(e.message||e.code),"note")})}
  data=data.filter(function(x){return x.id!==id});lsSave();render();
 }
-lsLoad();
+function tLoad(){try{team=JSON.parse(localStorage.getItem("petugas_v1")||"[]")}catch(e){team=[]}}
+function tSave(){try{localStorage.setItem("petugas_v1",JSON.stringify(team))}catch(e){}}
+function addP(ev){ev.preventDefault();var o=Object.fromEntries(new FormData(ev.target).entries());o.nama=(o.nama||"").trim();if(!o.nama)return;
+ if(team.some(function(t){return t.nama.toLowerCase()===o.nama.toLowerCase()})){note("Petugas dengan nama itu sudah ada.","note");return}
+ o.id=Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+ if(db){db.collection(TCOL).doc(o.id).set(o).catch(function(e){note("Gagal menyimpan petugas: "+esc(e.message||e.code),"note")})}
+ else{team.push(o);tSave();renderTeam()}
+ ev.target.reset()}
+function delP(id){if(!confirm("Hapus petugas ini dari daftar? Jadwal lama tetap tersimpan."))return;
+ if(db){db.collection(TCOL).doc(id).delete().catch(function(e){note("Gagal menghapus: "+esc(e.message||e.code),"note")})}
+ else{team=team.filter(function(t){return t.id!==id});tSave();renderTeam()}}
+function lihatP(id){var t=team.find(function(x){return x.id===id});if(!t)return;fillFp();document.getElementById("fp").value="";document.getElementById("q").value="";if(t.peran==="Sales")document.getElementById("q").value=t.nama;else document.getElementById("fp").value=t.nama;go("dashboard");render()}
+function fillPic(extra){var el=document.getElementById("picsel"),cur=extra!==undefined?extra:el.value;
+ var nm=team.filter(isSurv).map(function(t){return t.nama});if(cur&&nm.indexOf(cur)<0)nm.push(cur);
+ el.innerHTML='<option value="">- Pilih surveyor -</option>'+nm.map(function(n){return"<option>"+esc(n)+"</option>"}).join("");el.value=cur||""}
+function fillFp(){var el=document.getElementById("fp"),cur=el.value,nm=team.filter(isSurv).map(function(t){return t.nama});
+ data.forEach(function(x){if(x.pic&&nm.indexOf(x.pic)<0)nm.push(x.pic)});
+ var sig=nm.join("|");if(el.dataset.sig===sig)return;el.dataset.sig=sig;
+ el.innerHTML='<option value="">Semua petugas</option>'+nm.map(function(n){return"<option>"+esc(n)+"</option>"}).join("");el.value=cur}
+function listTeam(){var el=document.getElementById("tlist");
+ if(!team.length){el.innerHTML='<div class="empty">Belum ada petugas. Tambahkan nama petugas di atas.</div>';return}
+ el.innerHTML=team.map(function(t){var a=0,k=0;data.forEach(function(x){if((t.peran==="Sales"?x.sales:x.pic)===t.nama){if(x.status==="survei")k++;else a++}});
+  return'<div class="item"><div class="nm">'+esc(t.nama)+' <span class="badge b2">'+(t.peran==="Sales"?"Sales":"Surveyor")+'</span></div><div class="meta">'+(t.telp?"Telp "+esc(t.telp)+" · ":"")+'Jadwal aktif: <b>'+a+'</b> · Sudah survei: <b>'+k+'</b></div><div class="act"><button type="button" onclick="lihatP(\''+t.id+'\')">Lihat jadwal</button>'+(t.telp?'<a href="https://wa.me/'+wa(t.telp)+'" target="_blank" rel="noopener">WA</a>':"")+'<button type="button" onclick="delP(\''+t.id+'\')">Hapus</button></div></div>'}).join("")}
+function isSurv(t){return t.peran!=="Sales"}
+function fillSales(extra){var el=document.getElementById("salessel"),cur=extra!==undefined?extra:el.value;
+ var nm=team.filter(function(t){return t.peran==="Sales"}).map(function(t){return t.nama});if(cur&&nm.indexOf(cur)<0)nm.push(cur);
+ el.innerHTML='<option value="">- Pilih sales -</option>'+nm.map(function(n){return"<option>"+esc(n)+"</option>"}).join("");el.value=cur||""}
+var fotos=[];
+function kompres(file){return new Promise(function(ok,no){var im=new Image(),u=URL.createObjectURL(file);
+ im.onload=function(){function gb(max,q){var k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);return c.toDataURL("image/jpeg",q)}
+  var d=gb(1000,.7);if(d.length>250000)d=gb(800,.55);URL.revokeObjectURL(u);ok(d)};
+ im.onerror=function(){no()};im.src=u})}
+function prevFoto(){document.getElementById("fprev").innerHTML=fotos.map(function(d,i){return'<span style="position:relative;display:inline-block;margin:0 8px 8px 0"><img src="'+d+'" alt="Foto lokasi" style="height:80px;border-radius:8px;border:1px solid var(--bd)"><button type="button" onclick="hapusFoto('+i+')" style="position:absolute;top:-6px;right:-6px;padding:0 7px;border-radius:99px">x</button></span>'}).join("")}
+function hapusFoto(i){fotos.splice(i,1);prevFoto()}
+function zoom(src){document.getElementById("zimg").src=src;document.getElementById("zoom").hidden=false}
+document.getElementById("fotoin").addEventListener("change",function(e){
+ var fl2=Array.from(e.target.files).slice(0,3-fotos.length);
+ if(!fl2.length){note("Maksimal 3 foto per jadwal.","note");e.target.value="";return}
+ Promise.all(fl2.map(kompres)).then(function(r){fotos=fotos.concat(r).slice(0,3);e.target.value="";prevFoto()}).catch(function(){note("Foto tidak bisa dibaca.","note")})});
+function renderTeam(){fillPic();fillSales();fillFp();listTeam()}
+lsLoad();tLoad();
 var AUTH=null;
 (function(){
  var lg=document.getElementById("login");
@@ -127,6 +187,7 @@ var AUTH=null;
   AUTH.onAuthStateChanged(function(u){
    if(u){
     lg.hidden=true;db=fs;
+    db.collection(TCOL).onSnapshot(function(s){team=s.docs.map(function(d){return Object.assign({},d.data(),{id:d.id})}).sort(function(a,b){return a.nama.localeCompare(b.nama)});renderTeam()},function(e){note("Daftar petugas tidak bisa dibaca: "+esc(e.message||e.code),"note")});
     db.collection(COL).onSnapshot(function(s){data=s.docs.map(function(d){return Object.assign({},d.data(),{id:d.id})});render()},function(e){note("Data tidak bisa dibaca: "+esc(e.message||e.code),"note")});
     note("Terhubung ke database online. Data yang diinput langsung muncul di perangkat tim lain.","ok");
    }else{db=null;lg.hidden=false}
@@ -138,10 +199,10 @@ function masuk(ev){ev.preventDefault();var er=document.getElementById("lerr");er
 function keluar(){if(AUTH)AUTH.signOut()}
 
 /* Navigasi */
-function go(v){document.getElementById("v-input").hidden=v!=="input";document.getElementById("v-dashboard").hidden=v!=="dashboard";
- document.getElementById("t-input").className="tab"+(v==="input"?" on":"");document.getElementById("t-dashboard").className="tab"+(v==="dashboard"?" on":"");
+function go(v){document.getElementById("v-input").hidden=v!=="input";document.getElementById("v-dashboard").hidden=v!=="dashboard";document.getElementById("v-tim").hidden=v!=="tim";
+ document.getElementById("t-input").className="tab"+(v==="input"?" on":"");document.getElementById("t-dashboard").className="tab"+(v==="dashboard"?" on":"");document.getElementById("t-tim").className="tab"+(v==="tim"?" on":"");
  try{history.replaceState(null,"","#"+v)}catch(e){}}
-go(location.hash==="#dashboard"?"dashboard":"input");
+go(location.hash==="#dashboard"?"dashboard":location.hash==="#tim"?"tim":"input");
 
 /* Form */
 var f=document.getElementById("f");
@@ -149,14 +210,16 @@ f.addEventListener("submit",function(e){
  e.preventDefault();var o=Object.fromEntries(new FormData(f).entries());
  o.id=editId||(Date.now().toString(36)+Math.random().toString(36).slice(2,5));
  if(!editId)o.dibuat=new Date().toISOString();
+ o.foto=fotos.slice();
+ if(JSON.stringify(o).length>900000){note("Ukuran foto terlalu besar. Kurangi jumlah foto.","note");return}
  put(o);reset();go("dashboard");
 });
-function reset(){editId=null;f.reset();document.getElementById("ft").textContent="Input Data Kustomer";document.getElementById("sb").textContent="Simpan dan buka Dashboard";document.getElementById("cn").hidden=true}
+function reset(){editId=null;f.reset();fotos=[];prevFoto();document.getElementById("ft").textContent="Input Data Kustomer";document.getElementById("sb").textContent="Simpan dan buka Dashboard";document.getElementById("cn").hidden=true}
 document.getElementById("cn").onclick=function(){reset();go("dashboard")};
-["q","fl","d1","d2"].forEach(function(i){document.getElementById(i).addEventListener("input",render)});
+["q","fl","fp","d1","d2"].forEach(function(i){document.getElementById(i).addEventListener("input",render)});
 
 function setStatus(id,s){var x=data.find(function(d){return d.id===id});if(x){x.status=s;put(Object.assign({},x))}}
-function edit(id){var x=data.find(function(d){return d.id===id});if(!x)return;editId=id;
+function edit(id){var x=data.find(function(d){return d.id===id});if(!x)return;editId=id;fillPic(x.pic||"");fillSales(x.sales||"");fotos=(x.foto||[]).slice();prevFoto();
  Object.keys(x).forEach(function(k){if(f.elements[k])f.elements[k].value=x[k]});
  document.getElementById("ft").textContent="Ubah Data";document.getElementById("sb").textContent="Perbarui";document.getElementById("cn").hidden=false;go("input")}
 function del(id){if(confirm("Hapus jadwal ini?"))rm(id)}
@@ -171,7 +234,7 @@ function card(x){
  var n=x.status==="menunggu"?'<button class="p" onclick="setStatus(\''+x.id+'\',\'approved\')">Approve</button>':x.status==="approved"?'<button class="p" onclick="setStatus(\''+x.id+'\',\'survei\')">Sudah Survei</button>':'<button onclick="setStatus(\''+x.id+'\',\'approved\')">Kembalikan</button>';
  var msg=encodeURIComponent("Halo "+x.nama+", kami konfirmasi jadwal survei "+x.layanan+" pada "+tgl(x.tgl)+(x.jam?" pukul "+x.jam:"")+". Terima kasih.");
  return'<div class="item"><div class="nm">'+esc(x.nama)+'</div><div class="meta"><span class="badge '+CLS[x.status]+'">'+esc(x.layanan)+'</span> '+esc(x.produk)+'</div>'
- +'<div class="meta">📅 '+tgl(x.tgl)+(x.jam?" · "+esc(x.jam):"")+(x.pic?" · "+esc(x.pic):"")+'</div><div class="meta">📞 '+esc(x.telp)+'</div><div class="meta">📍 '+esc(x.alamat)+'</div>'+(x.cat?'<div class="meta">📝 '+esc(x.cat)+'</div>':"")
+ +'<div class="meta">📅 '+tgl(x.tgl)+(x.jam?" · "+esc(x.jam):"")+(x.pic?" · Survei: "+esc(x.pic):"")+(x.sales?" · Sales: "+esc(x.sales):"")+'</div><div class="meta">📞 '+esc(x.telp)+'</div><div class="meta">📍 '+esc(x.alamat)+'</div>'+(x.cat?'<div class="meta">📝 '+esc(x.cat)+'</div>':"")+(x.foto&&x.foto.length?'<div style="margin-top:6px">'+x.foto.filter(function(d){return/^data:image\//.test(d)}).map(function(d){return'<img src="'+d+'" alt="Foto lokasi" onclick="zoom(this.src)" style="height:56px;border-radius:6px;margin:0 6px 6px 0;cursor:pointer;border:1px solid var(--bd)">'}).join("")+'</div>':"")
  +'<div class="act">'+n+mp(x)+'<a href="https://wa.me/'+wa(x.telp)+'?text='+msg+'" target="_blank" rel="noopener">WA</a><button onclick="edit(\''+x.id+'\')">Ubah</button><button onclick="del(\''+x.id+'\')">Hapus</button></div></div>';
 }
 function ds(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
@@ -196,18 +259,18 @@ function remind(){
 }
 setInterval(remind,60000);
 function nl(s){return s==="Welding"?"Bengkel":s==="Arsitek"?"Darsi":s}
-function render(){data.forEach(function(x){x.layanan=nl(x.layanan)});remind();
+function render(){data.forEach(function(x){x.layanan=nl(x.layanan)});remind();fillFp();listTeam();
  var c={menunggu:0,approved:0,survei:0};data.forEach(function(x){if(c[x.status]!==undefined)c[x.status]++});
  document.getElementById("stats").innerHTML='<div class="stat"><b>'+data.length+'</b><span>Total</span></div><div class="stat"><b>'+c.menunggu+'</b><span>Menunggu</span></div><div class="stat"><b>'+c.approved+'</b><span>Approved</span></div><div class="stat"><b>'+c.survei+'</b><span>Sudah Survei</span></div>';
- var q=document.getElementById("q").value.toLowerCase(),fl=document.getElementById("fl").value,d1=document.getElementById("d1").value,d2=document.getElementById("d2").value;
- var r=data.filter(function(x){return(!fl||x.layanan===fl)&&(!d1||(x.tgl||"")>=d1)&&(!d2||(x.tgl||"")<=d2)&&(!q||(x.nama+x.telp+x.alamat+x.produk).toLowerCase().indexOf(q)>-1)});
+ var q=document.getElementById("q").value.toLowerCase(),fl=document.getElementById("fl").value,d1=document.getElementById("d1").value,d2=document.getElementById("d2").value,fp=document.getElementById("fp").value;
+ var r=data.filter(function(x){return(!fl||x.layanan===fl)&&(!fp||x.pic===fp)&&(!d1||(x.tgl||"")>=d1)&&(!d2||(x.tgl||"")<=d2)&&(!q||(x.nama+x.telp+x.alamat+x.produk+(x.pic||"")+(x.sales||"")).toLowerCase().indexOf(q)>-1)});
  r.sort(function(a,b){return((a.tgl||"")+(a.jam||"")).localeCompare((b.tgl||"")+(b.jam||""))});
  var c2={menunggu:0,approved:0,survei:0},pl={};
  r.forEach(function(x){if(c2[x.status]!==undefined)c2[x.status]++;if(x.status==="survei")pl[x.layanan]=(pl[x.layanan]||0)+1});
  document.getElementById("stats").innerHTML='<div class="stat"><b>'+r.length+'</b><span>Total</span></div><div class="stat"><b>'+c2.menunggu+'</b><span>Menunggu</span></div><div class="stat"><b>'+c2.approved+'</b><span>Approved</span></div><div class="stat"><b>'+c2.survei+'</b><span>Sudah Survei</span></div>';
  var pr=(d1||d2)?"Periode "+(d1?tgl(d1):"awal")+" sampai "+(d2?tgl(d2):"akhir"):"Semua tanggal";
  var pp=["Bengkel","Kontraktor","Darsi"].map(function(k){return k+" "+(pl[k]||0)}).join(" · ");
- document.getElementById("per").innerHTML=pr+(fl?" · "+esc(fl):"")+(q?" · pencarian aktif":"")+" &mdash; sudah survei per layanan: "+pp;
+ document.getElementById("per").innerHTML=pr+(fl?" · "+esc(fl):"")+(fp?" · petugas "+esc(fp):"")+(q?" · pencarian aktif":"")+" &mdash; sudah survei per layanan: "+pp;
  document.getElementById("cols").innerHTML=["menunggu","approved","survei"].map(function(s){
   var l=r.filter(function(x){return x.status===s});
   return'<div class="col"><h3>'+LBL[s]+' <span class="badge '+CLS[s]+'">'+l.length+'</span></h3>'+(l.length?l.map(card).join(""):'<div class="empty">Kosong</div>')+'</div>'}).join("");
