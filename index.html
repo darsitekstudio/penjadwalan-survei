@@ -93,6 +93,9 @@ button.p{background:var(--pri);color:var(--pt);border-color:var(--pri);font-weig
 <select id="rn"><option value="">Semua sales</option></select>
 <label style="flex-direction:row;align-items:center;gap:6px;flex:0 0 auto">Dari<input id="rd1" type="date" style="width:auto"></label>
 <label style="flex-direction:row;align-items:center;gap:6px;flex:0 0 auto">Sampai<input id="rd2" type="date" style="width:auto"></label>
+<button type="button" onclick="rdHari()">Hari ini</button>
+<button type="button" onclick="rdMinggu()">Minggu ini</button>
+<button type="button" onclick="rdBulan()">Bulan ini</button>
 <button type="button" onclick="resetRd()">Reset tanggal</button>
 </div>
 <div class="meta" id="rt" style="margin-bottom:12px"></div>
@@ -233,6 +236,10 @@ function fillRn(kt){var el=$i("rn"),cur=el.value,nm=[];
  nm.sort(function(a,b){if(a==="Belum diisi")return 1;if(b==="Belum diisi")return-1;return a.localeCompare(b)});
  var sig=kt+"|"+nm.join("|");if(el.dataset.sig===sig)return;el.dataset.sig=sig;
  el.innerHTML='<option value="">Semua '+(kt==="sales"?"sales":kt==="pic"?"surveyor":"layanan")+'</option>'+nm.map(function(n){return"<option>"+esc(n)+"</option>"}).join("");el.value=nm.indexOf(cur)>-1?cur:""}
+function setRd(a,b){$i("rd1").value=ds(a);$i("rd2").value=ds(b);$i("rp").value="hari";renderRingkas()}
+function rdHari(){var n=new Date();setRd(n,n)}
+function rdMinggu(){var a=monday(new Date());setRd(a,new Date(a.getFullYear(),a.getMonth(),a.getDate()+6))}
+function rdBulan(){var n=new Date();setRd(new Date(n.getFullYear(),n.getMonth(),1),new Date(n.getFullYear(),n.getMonth()+1,0))}
 function resetRd(){$i("rd1").value="";$i("rd2").value="";renderRingkas()}
 function fd(t){var p=t.split("-");return p[2]+"/"+p[1]+"/"+p[0]}
 function renderRingkas(){
