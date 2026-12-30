@@ -150,6 +150,8 @@ var TCOL="petugas",team=[];
 var COL="surveys",data=[],editId=null,db=null,local=false;
 var LBL={menunggu:"Menunggu",approved:"Approved",survei:"Sudah Survei"},CLS={menunggu:"b1",approved:"b2",survei:"b3"};
 function esc(s){return String(s||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+var HR=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
+function tglH(d){if(!d)return"-";var p=d.split("-");return HR[new Date(+p[0],+p[1]-1,+p[2]).getDay()]+", "+p[2]+"/"+p[1]+"/"+p[0]}
 function tgl(d){if(!d)return"-";var p=d.split("-");return p[2]+"/"+p[1]+"/"+p[0]}
 function wa(t){t=String(t).replace(/\D/g,"");if(t[0]=="0")t="62"+t.slice(1);return t}
 function note(t,c){document.getElementById("msg").innerHTML=t?'<div class="'+c+'">'+t+'</div>':""}
@@ -242,6 +244,7 @@ function rdMinggu(){var a=monday(new Date());setRd(a,new Date(a.getFullYear(),a.
 function rdBulan(){var n=new Date();setRd(new Date(n.getFullYear(),n.getMonth(),1),new Date(n.getFullYear(),n.getMonth()+1,0))}
 function resetRd(){$i("rd1").value="";$i("rd2").value="";renderRingkas()}
 function fd(t){var p=t.split("-");return p[2]+"/"+p[1]+"/"+p[0]}
+function plabelC(tp,k){if(tp!=="hari")return plabel(tp,k);var d=pd(k);return HR[d.getDay()].slice(0,3)+"<br>"+String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")}
 function renderRingkas(){
  var tp=$i("rp").value,kt=$i("rk").value,st=$i("rs").value;fillRn(kt);
  var nmf=$i("rn").value,d1=$i("rd1").value,d2=$i("rd2").value,N=tp==="hari"?14:12,H=170;
@@ -276,7 +279,7 @@ function renderRingkas(){
  var mx=Math.max(1,pv);
  $i("chart").innerHTML='<div style="display:flex;align-items:flex-end;gap:4px;min-width:'+(NK*38)+'px;padding-top:6px">'+keys.map(function(k){
   var segs=cats.filter(function(c){return by[k][c]}).map(function(c){var n=by[k][c];return'<div title="'+esc(c)+": "+n+'" style="height:'+Math.max(3,Math.round(n/mx*H))+'px;background:'+col[c]+'"></div>'}).join("");
-  return'<div style="flex:1;min-width:34px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end"><div style="font-size:11px;color:var(--mut);height:16px">'+(tk[k]||"")+'</div><div style="width:72%;max-width:44px;display:flex;flex-direction:column-reverse;border-radius:4px 4px 0 0;overflow:hidden;border-bottom:1px solid var(--bd)">'+segs+'</div><div style="font-size:11px;color:var(--mut);margin-top:4px;white-space:nowrap">'+plabel(tp,k)+'</div></div>'}).join("")+'</div>';
+  return'<div style="flex:1;min-width:34px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end"><div style="font-size:11px;color:var(--mut);height:16px">'+(tk[k]||"")+'</div><div style="width:72%;max-width:44px;display:flex;flex-direction:column-reverse;border-radius:4px 4px 0 0;overflow:hidden;border-bottom:1px solid var(--bd)">'+segs+'</div><div style="font-size:11px;color:var(--mut);margin-top:4px;white-space:nowrap;text-align:center;line-height:1.3">'+plabelC(tp,k)+'</div></div>'}).join("")+'</div>';
  $i("legend").innerHTML=cats.map(function(c){return'<span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:'+col[c]+';margin-right:5px"></span>'+esc(c)+" ("+tot[c]+")</span>"}).join("");
  $i("rank").innerHTML=cats.map(function(c){return'<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:13px"><span>'+esc(c)+'</span><b>'+tot[c]+'</b></div><div style="background:var(--bg);border-radius:6px;height:10px;overflow:hidden"><div style="width:'+Math.round(tot[c]/tot[cats[0]]*100)+'%;height:100%;background:'+col[c]+'"></div></div></div>'}).join("")}
 $i("rk").addEventListener("change",function(){$i("rn").value=""});
@@ -346,9 +349,9 @@ function resetTgl(){document.getElementById("d1").value="";document.getElementBy
 function mp(x){return /^https?:\/\//i.test(x.maps||"")?'<a href="'+esc(x.maps)+'" target="_blank" rel="noopener">Maps</a>':""}
 function card(x){
  var n=x.status==="menunggu"?'<button class="p" onclick="setStatus(\''+x.id+'\',\'approved\')">Approve</button>':x.status==="approved"?'<button class="p" onclick="setStatus(\''+x.id+'\',\'survei\')">Sudah Survei</button>':'<button onclick="setStatus(\''+x.id+'\',\'approved\')">Kembalikan</button>';
- var msg=encodeURIComponent("Halo "+x.nama+", kami konfirmasi jadwal survei "+x.layanan+" pada "+tgl(x.tgl)+(x.jam?" pukul "+x.jam:"")+". Terima kasih.");
+ var msg=encodeURIComponent("Halo "+x.nama+", kami konfirmasi jadwal survei "+x.layanan+" pada "+tglH(x.tgl)+(x.jam?" pukul "+x.jam:"")+". Terima kasih.");
  return'<div class="item"><div class="nm">'+esc(x.nama)+'</div><div class="meta"><span class="badge '+CLS[x.status]+'">'+esc(x.layanan)+'</span> '+esc(x.produk)+'</div>'
- +'<div class="meta">📅 '+tgl(x.tgl)+(x.jam?" · "+esc(x.jam):"")+(x.pic?" · Survei: "+esc(x.pic):"")+(x.sales?" · Sales: "+esc(x.sales):"")+'</div><div class="meta">📞 '+esc(x.telp)+'</div><div class="meta">📍 '+esc(x.alamat)+'</div>'+(x.cat?'<div class="meta">📝 '+esc(x.cat)+'</div>':"")+(x.foto&&x.foto.length?'<div style="margin-top:6px">'+fotoOf(x).map(function(p,i){return/^data:image\//.test(p.t||"")?'<img src="'+p.t+'" alt="Foto lokasi" onclick="openGal(\''+x.id+'\','+i+')" style="height:56px;border-radius:6px;margin:0 6px 6px 0;cursor:pointer;border:1px solid var(--bd)">':""}).join("")+'</div>':"")
+ +'<div class="meta">📅 '+tglH(x.tgl)+(x.jam?" · "+esc(x.jam):"")+(x.pic?" · Survei: "+esc(x.pic):"")+(x.sales?" · Sales: "+esc(x.sales):"")+'</div><div class="meta">📞 '+esc(x.telp)+'</div><div class="meta">📍 '+esc(x.alamat)+'</div>'+(x.cat?'<div class="meta">📝 '+esc(x.cat)+'</div>':"")+(x.foto&&x.foto.length?'<div style="margin-top:6px">'+fotoOf(x).map(function(p,i){return/^data:image\//.test(p.t||"")?'<img src="'+p.t+'" alt="Foto lokasi" onclick="openGal(\''+x.id+'\','+i+')" style="height:56px;border-radius:6px;margin:0 6px 6px 0;cursor:pointer;border:1px solid var(--bd)">':""}).join("")+'</div>':"")
  +'<div class="act">'+n+mp(x)+'<a href="https://wa.me/'+wa(x.telp)+'?text='+msg+'" target="_blank" rel="noopener">WA</a><button onclick="edit(\''+x.id+'\')">Ubah</button><button onclick="del(\''+x.id+'\')">Hapus</button></div></div>';
 }
 function ds(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
@@ -382,7 +385,7 @@ function render(){data.forEach(function(x){x.layanan=nl(x.layanan)});remind();fi
  var c2={menunggu:0,approved:0,survei:0},pl={};
  r.forEach(function(x){if(c2[x.status]!==undefined)c2[x.status]++;if(x.status==="survei")pl[x.layanan]=(pl[x.layanan]||0)+1});
  document.getElementById("stats").innerHTML='<div class="stat"><b>'+r.length+'</b><span>Total</span></div><div class="stat"><b>'+c2.menunggu+'</b><span>Menunggu</span></div><div class="stat"><b>'+c2.approved+'</b><span>Approved</span></div><div class="stat"><b>'+c2.survei+'</b><span>Sudah Survei</span></div>';
- var pr=(d1||d2)?"Periode "+(d1?tgl(d1):"awal")+" sampai "+(d2?tgl(d2):"akhir"):"Semua tanggal";
+ var pr=(d1||d2)?"Periode "+(d1?tglH(d1):"awal")+" sampai "+(d2?tglH(d2):"akhir"):"Semua tanggal";
  var pp=["Bengkel","Kontraktor","Darsi"].map(function(k){return k+" "+(pl[k]||0)}).join(" · ");
  document.getElementById("per").innerHTML=pr+(fl?" · "+esc(fl):"")+(fp?" · petugas "+esc(fp):"")+(q?" · pencarian aktif":"")+" &mdash; sudah survei per layanan: "+pp;
  document.getElementById("cols").innerHTML=["menunggu","approved","survei"].map(function(s){
